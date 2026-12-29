@@ -7,7 +7,7 @@ Quality retrieval depends on thoughtful preprocessing and query handling. Consid
 
 - Chunking documents into meaningful sections.
 - Choosing the right embedding model for your domain.
-- Applying metadata filters or reranking to refine results.
+- Applying metadata filters or tuning the result count to refine results.
 
 
 Morphik supports custom chunk sizes, multiple embedding models, and powerful filtering so you can tune retrieval to your needs. For example:
@@ -17,12 +17,11 @@ from morphik import Morphik
 
 db = Morphik()
 
-# Query with filters and reranking
-docs = db.query(
+# Search within one category
+chunks = db.retrieve_chunks(
     "renewable energy projects",
     filters={"category": "energy"},
     k=8,
-    use_reranking=True,
 )
 ```
 
@@ -34,5 +33,5 @@ docs = db.query(
 - **Q:** How can metadata filtering improve search precision?  
   **A:** Metadata filtering allows you to narrow down search results by document attributes like creation date, author, or category. This is particularly useful when you know certain metadata about the documents you're looking for, as it helps eliminate irrelevant results before semantic matching.
 
-- **Q:** When should I enable reranking for better results?  
-  **A:** Enable reranking when you need higher precision in your top results. Reranking is especially valuable when the initial vector search returns many similar results, as it uses more sophisticated algorithms to reorder them based on relevance to your query.
+- **Q:** How many matches should I request?
+  **A:** Try a few values for `k` with a set of questions and expected results. Keep the smallest value that consistently finds the passages you need.

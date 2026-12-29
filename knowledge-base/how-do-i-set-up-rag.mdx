@@ -21,18 +21,16 @@ db = Morphik("morphik://owner_id:token@api.morphik.ai")
 # 1. Ingest a document
 doc = db.ingest_file("document.pdf")
 
-# 2. Retrieve and generate with context
-response = db.query("What topics are covered?", k=4)
-print(response.text)
+doc.wait_for_completion()
+chunks = db.retrieve_chunks(query="What topics are covered?", k=4)
+for chunk in chunks:
+    print(chunk.document_id, chunk.score)
 ```
 
-### Related questions
+Use the same user scope, folder and metadata filters that you use for search. If no relevant chunks match, tell the user you could not find evidence.
 
-- **Q:** What are the steps to set up a RAG pipeline with Morphik?
-  **A:** The key steps are: (1) Initialize the Morphik client, (2) Ingest your documents using `ingest_file()`, and (3) Query using `query()` with your question and desired number of results.
+## Generate an answer
 
-- **Q:** How can I quickly build a retrieval-augmented generation workflow?  
-  **A:** Use Morphik's built-in RAG capabilities by following the code example above. The `query()` method handles both retrieval and generation in one step when you provide a question and set `k` for the number of relevant chunks to retrieve.
+Pass the question and matching content to a model approved for your data. Keep the document IDs and chunk numbers with the answer so readers can check the sources.
 
-- **Q:** What is the easiest way to implement RAG in my application?  
-  **A:** The simplest approach is to use Morphik's unified API which handles document processing, embedding, and querying. Just ingest your documents and call `query()` with natural language questions to get AI-generated answers with source citations.
+See [Generate answers from retrieved chunks](/cookbooks/generating-completions-with-retrieved-chunks) for a complete example.

@@ -13,7 +13,7 @@ Morphik lets you filter documents and chunks directly in the database using a co
 
 You can pass `filters` (or `document_filters`) to:
 
-- Retrieval endpoints: [`retrieve_chunks`](/python-sdk/retrieve_chunks), [`retrieve_docs`](/python-sdk/retrieve_docs), [`query`](/python-sdk/query), [`query_document`](/python-sdk/query_document) ingestion options.
+- Retrieval endpoints: [`retrieve_chunks`](/python-sdk/retrieve_chunks), [`retrieve_docs`](/python-sdk/retrieve_docs), [`query_document`](/python-sdk/query_document) ingestion options.
 - Listing/management: [`list_documents`](/python-sdk/list_documents), document/folder analytics, chat history, and anywhere an SDK method exposes a `filters` argument.
 
 ## Quick Start
@@ -37,27 +37,24 @@ chunks = db.retrieve_chunks("project delta highlights", filters=filters, k=6)
 
 ### Typed Metadata
 
-Typed comparisons (numbers, decimals, dates, datetimes) rely on `metadata_types`. Supply the per-field hints during ingest or metadata updates:
+For typed comparisons, pass native Python values to the SDK. It serializes the values and supplies the corresponding `metadata_types` to Core.
 
 ```python
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
 doc = db.ingest_text(
     content="SOW for Delta",
     metadata={
-        "priority": 42,
-        "start_date": "2024-01-15T12:30:00Z",
-        "end_date": "2024-12-31",
-        "cost": "1234.56"
+        "priority": 3,
+        "start_date": datetime(2024, 1, 15, 12, 30, tzinfo=timezone.utc),
+        "end_date": date(2024, 12, 31),
+        "cost": Decimal("1234.56"),
     },
-    metadata_types={
-        "priority": "number",
-        "start_date": "datetime",
-        "end_date": "date",
-        "cost": "decimal"
-    }
 )
 ```
 
-If you omit a hint, Morphik infers one automatically for simple scalars, but explicitly declaring types is recommended for reliable range queries.
+With the REST API, send the corresponding type hints in `metadata_types` for reliable range queries.
 
 ### DateTime and Timezone Behavior
 

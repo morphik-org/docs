@@ -56,8 +56,8 @@ Once you have a user scope, all operations performed on it are automatically sco
     # Search only within this user's documents
     results = user_scope.retrieve_chunks("notes")
     
-    # Query using only this user's documents as context
-    response = user_scope.query("What are my notes about?")
+    # Retrieve using only this user's documents as context
+    matches = user_scope.retrieve_chunks("What are my notes about?")
     ```
   </Tab>
   <Tab title="Async">
@@ -76,8 +76,8 @@ Once you have a user scope, all operations performed on it are automatically sco
     # Search only within this user's documents
     results = await user_scope.retrieve_chunks("notes")
     
-    # Query using only this user's documents as context
-    response = await user_scope.query("What are my notes about?")
+    # Retrieve using only this user's documents as context
+    matches = await user_scope.retrieve_chunks("What are my notes about?")
     ```
   </Tab>
 </Tabs>
@@ -92,7 +92,6 @@ The UserScope class provides the same document operations as the main Morphik cl
 - `ingest_directory` - Ingest all files from a directory for this user
 - `retrieve_chunks` - Retrieve chunks matching a query from this user's documents (supports [reverse image search](/python-sdk/retrieve_chunks#reverse-image-search))
 - `retrieve_docs` - Retrieve documents matching a query from this user's documents
-- `query` - Generate a completion using context from this user's documents (supports `llm_config` parameter for custom LLM configuration)
 - `list_documents` - List all documents owned by this user
 - `batch_get_documents` - Get multiple documents by their IDs for this user
 - `batch_get_chunks` - Get specific chunks by source for this user
@@ -100,7 +99,7 @@ The UserScope class provides the same document operations as the main Morphik cl
 
 ## Scoping to Multiple Folders
 
-User scopes can include additional folder filters using `additional_folders` on retrieval/list/query helpers:
+User scopes can include additional folder filters using `additional_folders` on retrieval and listing helpers:
 
 ```python
 user_scope = db.signin("user123")
@@ -111,53 +110,6 @@ results = user_scope.retrieve_chunks(
     additional_folders=["/legal/contracts", "/legal/archives"],
 )
 ```
-
-## Using Custom LLM Configuration with User Scopes
-
-You can pass a custom LLM configuration when querying within a user scope:
-
-<Tabs>
-  <Tab title="Sync">
-    ```python
-    from morphik import Morphik
-    
-    db = Morphik()
-    user_scope = db.signin("user123")
-    
-    # Use a specific model for this user's query
-    response = user_scope.query(
-        "What documents have I uploaded recently?",
-        llm_config={
-            "model": "gpt-4-turbo",
-            "temperature": 0.3,
-            "max_tokens": 1000
-        }
-    )
-    
-    print(response.completion)
-    ```
-  </Tab>
-  <Tab title="Async">
-    ```python
-    from morphik import AsyncMorphik
-    
-    async with AsyncMorphik() as db:
-        user_scope = db.signin("user123")
-        
-        # Use a specific model for this user's query
-        response = await user_scope.query(
-            "What documents have I uploaded recently?",
-            llm_config={
-                "model": "gpt-4-turbo",
-                "temperature": 0.3,
-                "max_tokens": 1000
-            }
-        )
-        
-        print(response.completion)
-    ```
-  </Tab>
-</Tabs>
 
 ## Example: Customer Support Application
 
@@ -176,24 +128,23 @@ A common use case for user scoping is in customer support applications where eac
         
         # List the customer's documents
         documents = customer_scope.list_documents()
-        print(f"Customer {customer_id} has {len(documents)} documents")
+        print(f"Customer {customer_id} has {len(documents.documents)} documents")
         
-        # Get personalized answer based only on this customer's documents
-        response = customer_scope.query(
+        # Search only this customer's documents
+        matches = customer_scope.retrieve_chunks(
             query,
             filters={"type": "support_case"},
-            temperature=0.3
         )
         
-        return response.completion
+        return matches
     
     # Handle customer requests
-    answer = process_customer_request(
+    matches = process_customer_request(
         "customer_12345", 
         "What's the status of my recent support ticket?"
     )
     
-    print(answer)  # Only includes information from this customer's documents
+    print(len(matches))
     ```
   </Tab>
   <Tab title="Async">
@@ -207,26 +158,25 @@ A common use case for user scoping is in customer support applications where eac
             
             # List the customer's documents
             documents = await customer_scope.list_documents()
-            print(f"Customer {customer_id} has {len(documents)} documents")
+            print(f"Customer {customer_id} has {len(documents.documents)} documents")
             
-            # Get personalized answer based only on this customer's documents
-            response = await customer_scope.query(
+            # Search only this customer's documents
+            matches = await customer_scope.retrieve_chunks(
                 query,
                 filters={"type": "support_case"},
-                temperature=0.3
             )
             
-            return response.completion
+            return matches
     
     # Handle customer requests
     import asyncio
     
     async def main():
-        answer = await process_customer_request(
+        matches = await process_customer_request(
             "customer_12345", 
             "What's the status of my recent support ticket?"
         )
-        print(answer)  # Only includes information from this customer's documents
+        print(len(matches))
     
     # Run the async function
     asyncio.run(main())
@@ -253,13 +203,13 @@ For advanced data organization, you can combine user scoping with folder scoping
     
     # Query is scoped to just this user's documents 
     # within the support_cases folder
-    response = user_support.query("What's the status of my case?")
+    matches = user_support.retrieve_chunks("What's the status of my case?")
     ```
   </Tab>
   <Tab title="Async">
     ```python
     # First, create a folder
-    support_folder = db.create_folder("support_cases")
+    support_folder = await db.create_folder("support_cases")
     
     # Then, scope to a specific user within that folder
     user_support = support_folder.signin("customer_12345")
@@ -270,7 +220,7 @@ For advanced data organization, you can combine user scoping with folder scoping
     
     # Query is scoped to just this user's documents 
     # within the support_cases folder
-    response = await user_support.query("What's the status of my case?")
+    matches = await user_support.retrieve_chunks("What's the status of my case?")
     ```
   </Tab>
 </Tabs>
@@ -293,19 +243,18 @@ Here's a more complex example showing how to build a SaaS application that suppo
         # Then, scope to the specific customer within that project
         customer_project = project_folder.signin(customer_id)
         
-        # Generate a response using only this customer's documents
+        # Search only this customer's documents
         # within this specific project
-        response = customer_project.query(
+        matches = customer_project.retrieve_chunks(
             query,
             filters={"status": "active"},
-            max_tokens=500
         )
         
         return {
             "customer_id": customer_id,
             "project": project_name,
             "query": query,
-            "response": response.completion
+            "matches": matches
         }
     
     # Handle request for a specific customer and project
@@ -315,8 +264,8 @@ Here's a more complex example showing how to build a SaaS application that suppo
         "What's our current timeline for the homepage redesign?"
     )
     
-    print(f"Response for {result['customer_id']} on {result['project']}:")
-    print(result['response'])
+    print(f"Matches for {result['customer_id']} on {result['project']}:")
+    print(result['matches'])
     ```
   </Tab>
   <Tab title="Async">
@@ -326,24 +275,23 @@ Here's a more complex example showing how to build a SaaS application that suppo
     async def handle_customer_request(customer_id, project_name, query):
         async with AsyncMorphik() as db:
             # First, get the project folder
-            project_folder = db.get_folder(project_name)
+            project_folder = await db.get_folder(project_name)
             
             # Then, scope to the specific customer within that project
             customer_project = project_folder.signin(customer_id)
             
-            # Generate a response using only this customer's documents
+            # Search only this customer's documents
             # within this specific project
-            response = await customer_project.query(
+            matches = await customer_project.retrieve_chunks(
                 query,
                 filters={"status": "active"},
-                max_tokens=500
             )
             
             return {
                 "customer_id": customer_id,
                 "project": project_name,
                 "query": query,
-                "response": response.completion
+                "matches": matches
             }
     
     # Handle request for a specific customer and project
@@ -356,8 +304,8 @@ Here's a more complex example showing how to build a SaaS application that suppo
             "What's our current timeline for the homepage redesign?"
         )
         
-        print(f"Response for {result['customer_id']} on {result['project']}:")
-        print(result['response'])
+        print(f"Matches for {result['customer_id']} on {result['project']}:")
+        print(result['matches'])
     
     # Run the async function
     asyncio.run(main())

@@ -13,9 +13,6 @@ This cookbook walks through the core Morphik workflow using the Python SDK—mul
 > **Note on Async Support**
 > This guide uses the synchronous `Morphik` client. An async version `AsyncMorphik` is also available for async workflows with the same API.
 
-> **Note on Streaming**
-> Response streaming is not currently available in the Python SDK as of version 0.2.12. This feature will be added in a future release.
-
 ## 1. Initialize the Morphik client
 
 ```python
@@ -73,109 +70,7 @@ text_doc = client.ingest_file(
 client.wait_for_document_completion(text_doc.external_id, timeout_seconds=120)
 ```
 
-## 4. Query with Morphik completion
-
-Generate a completion directly using Morphik's configured LLM.
-
-### Multimodal query (ColPali)
-
-```python
-# Query with multimodal chunks
-multimodal_response = client.query(
-    query=QUESTION,
-    use_colpali=True,
-    k=4,
-    filters={"demo_variant": "multimodal"}
-)
-
-print(f"Multimodal answer: {multimodal_response.completion}")
-print(f"Token usage: {multimodal_response.usage}")
-print(f"Sources: {len(multimodal_response.sources)} chunks used")
-```
-
-### Text query (standard)
-
-```python
-# Query with text chunks
-text_response = client.query(
-    query=QUESTION,
-    use_colpali=False,
-    k=4,
-    filters={"demo_variant": "standard"}
-)
-
-print(f"Text answer: {text_response.completion}")
-```
-
-## 5. Query with system prompt override
-
-Override the default system prompt to customize the LLM's behavior and response style.
-
-```python
-# Pirate assistant example
-pirate_response = client.query(
-    query="What is this document about?",
-    k=3,
-    prompt_overrides={
-        "query": {
-            "system_prompt": (
-                "You are a pirate assistant. Always respond in pirate speak "
-                "with arrr and matey! Be entertaining while staying accurate "
-                "to the document content."
-            )
-        }
-    }
-)
-
-print(f"Pirate response: {pirate_response.completion}")
-# Output: "Arrr, me hearty! This here document be talkin' about..."
-```
-
-### Legal expert example
-
-```python
-# Legal expert persona
-legal_response = client.query(
-    query="What are the key terms?",
-    k=4,
-    prompt_overrides={
-        "query": {
-            "system_prompt": (
-                "You are a legal expert. Analyze the document and provide "
-                "insights in formal legal language. Always cite specific "
-                "sections when making claims."
-            )
-        }
-    }
-)
-
-print(f"Legal analysis: {legal_response.completion}")
-```
-
-### Custom prompt template
-
-You can also override the prompt template that formats the context and question:
-
-```python
-# Financial analyst with custom template
-financial_response = client.query(
-    query="What are the revenue figures?",
-    k=4,
-    prompt_overrides={
-        "query": {
-            "system_prompt": "You are a financial analyst. Provide precise numerical answers.",
-            "prompt_template": (
-                "Based on the following financial data:\n\n"
-                "{context}\n\n"
-                "Analyze and answer: {question}\n\n"
-                "Provide specific numbers and percentages where available."
-            )
-        }
-    }
-)
-```
-
-## 6. Morphik On-the-Fly document query
+## 4. Analyze a single document on Python Core
 
 Analyse a document inline with Morphik On-the-Fly before committing it to long-term storage. You can enforce structured output and decide whether to enqueue ingestion afterwards.
 
@@ -215,7 +110,7 @@ user_query = client.signin("end-user-42").query_document(
 )
 ```
 
-## 7. Retrieve chunks for your own LLM
+## 5. Retrieve chunks for your own LLM
 
 For production workloads, retrieve Morphik's curated chunks and forward them to your preferred LLM. This gives you full control over prompts, orchestration, and rate limits.
 
@@ -369,99 +264,15 @@ gemini_response = model.generate_content(prompt)
 print(gemini_response.text)
 ```
 
-## 8. Working with folders and user scopes
+## 6. Search within a user scope and folder
 
-Morphik supports organizing documents into folders and scoping queries by end users.
-
-```python
-# Query within a specific folder
-folder_response = client.get_folder_by_name("my-folder").query(
-    query=QUESTION,
-    k=4
-)
-
-# Scope to a specific end user
-user_response = client.signin("user-123").query(
-    query=QUESTION,
-    k=4
-)
-
-# Combine folder and user scoping
-scoped_response = client.get_folder_by_name("my-folder").signin("user-123").query(
-    query=QUESTION,
-    k=4
-)
-```
-
-## 9. Additional features
-
-### Chat history
-
-Maintain conversation context across queries:
+Derive the user ID from the signed-in user on your server. Select a folder that user can access before retrieving passages.
 
 ```python
-chat_response = client.query(
-    query="What is the main topic?",
-    chat_id="conversation-123",
-    k=4
-)
-
-# Follow-up question with context
-followup_response = client.query(
-    query="Can you elaborate on that?",
-    chat_id="conversation-123",
-    k=4
-)
+def search_project(client, user_id, folder_name, question):
+    folder = client.get_folder_by_name(folder_name)
+    scope = folder.signin(user_id)
+    return scope.retrieve_chunks(query=question, k=4)
 ```
 
-### Structured output
-
-Extract structured data using Pydantic models:
-
-```python
-from pydantic import BaseModel
-from typing import List
-
-class DocumentSummary(BaseModel):
-    title: str
-    key_points: List[str]
-    category: str
-
-structured_response = client.query(
-    query="Summarize this document",
-    k=4,
-    schema=DocumentSummary
-)
-
-# Response is now a dictionary matching the schema
-print(structured_response.completion)
-# Output: {"title": "...", "key_points": [...], "category": "..."}
-```
-
-### Custom LLM configuration
-
-Use a different LLM for specific queries:
-
-```python
-custom_llm_response = client.query(
-    query=QUESTION,
-    k=4,
-    llm_config={
-        "model": "gpt-4o",
-        "api_key": "your-openai-key"
-    }
-)
-```
-
-## Summary
-
-The Morphik Python SDK provides flexible integration options:
-
-1. **Managed completions**: Use Morphik's configured LLM with optional system prompt overrides
-2. **Bring your own LLM**: Retrieve curated chunks and forward to any LLM provider
-3. **Multimodal support**: Handle both text and visual content seamlessly
-4. **Morphik On-the-Fly**: Run inline analyses with structured output and optional ingestion
-5. **Full control**: Override system prompts, prompt templates, and completion parameters
-6. **Organization**: Folder and user-based scoping for multi-tenant applications
-
-This separation of concerns lets you focus on your application logic while Morphik handles high-quality retrieval and chunking.
+Use only the returned passages when building context. Preserve document IDs and chunk numbers for citations.

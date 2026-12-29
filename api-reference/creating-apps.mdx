@@ -18,8 +18,9 @@ This endpoint creates an app and returns a Morphik URI that clients use to conne
 
 ### Authentication
 
-Provide a Bearer token in `Authorization: Bearer <JWT>`.
-Use an existing Morphik API token to create apps and mint new URIs programmatically.
+For managed deployments, use the management UI or a trusted provisioning service with administrative authorization. Keep administrative credentials on the server. A regular app token is for data access.
+
+The example below applies only to self-hosted deployments that allow app creation with a user token.
 
 ### Request Body
 
@@ -39,8 +40,8 @@ Use an existing Morphik API token to create apps and mint new URIs programmatica
 
 ```bash
 curl -X POST \
-  https://api.morphik.ai/cloud/generate_uri \
-  -H 'Authorization: Bearer YOUR_JWT_TOKEN' \
+  "$MORPHIK_API_URL/cloud/generate_uri" \
+  -H "Authorization: Bearer $MORPHIK_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
     "name": "customer-acme"

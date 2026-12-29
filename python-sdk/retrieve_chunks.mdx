@@ -3,6 +3,12 @@ title: "retrieve_chunks"
 description: "Retrieve relevant chunks from Morphik"
 ---
 
+## Migrating to SDK v2
+
+Use `retrieve_chunks(query=question, k=4)` on the same client, folder or user scope. Keep the original filters. The result is a list of matches. Each match carries the document ID, chunk number, content and relevance score.
+
+For document results, use [retrieve_docs](/python-sdk/retrieve_docs). To generate an answer, [send the matches to a model in your application](/cookbooks/generating-completions-with-retrieved-chunks).
+
 <Tabs>
   <Tab title="Sync">
     ```python

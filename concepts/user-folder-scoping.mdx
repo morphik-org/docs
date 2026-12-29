@@ -54,7 +54,7 @@ with Morphik() as db:
     # Operations are scoped to this user
     doc = user_scope.ingest_text("This belongs to user123 only")
     docs = user_scope.list_documents()  # Only lists documents for this user
-    completion = user_scope.query("What documents do I have?")  # Only searches user123's documents
+    matches = user_scope.retrieve_chunks("What documents do I have?")  # Only searches user123's documents
 ```
 
 ## Combined User and Folder Scoping
@@ -126,7 +126,7 @@ filters = {
         {"priority": {"$gte": 70}}
     ]
 }
-response = db.query("What are the high-priority project updates?", filters=filters)
+matches = db.retrieve_chunks("What are the high-priority project updates?", filters=filters)
 
 # Exclude specific folders
 filters = {
