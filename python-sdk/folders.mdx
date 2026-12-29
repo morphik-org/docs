@@ -22,7 +22,7 @@ Folders in Morphik provide a way to organize documents into logical groups. This
     folder = db.create_folder("marketing_docs")
 
     # Create a nested folder (parents created automatically)
-    nested = db.create_folder(full_path="/projects/alpha/specs")
+    nested = db.create_folder(name="specs", full_path="/projects/alpha/specs")
     
     # Access an existing folder by name/path or UUID
     folder = db.get_folder("/projects/alpha")
@@ -37,7 +37,7 @@ Folders in Morphik provide a way to organize documents into logical groups. This
         # Create a new folder
         folder = await db.create_folder("marketing_docs")
 
-        nested = await db.create_folder(full_path="/projects/alpha/specs")
+        nested = await db.create_folder(name="specs", full_path="/projects/alpha/specs")
         
         # Access an existing folder by name/path or UUID
         folder = await db.get_folder("/projects/alpha")
@@ -67,14 +67,14 @@ Once you have a folder object, all operations performed on it are scoped to that
     # Search documents only within this folder
     results = folder.retrieve_chunks("marketing strategy")
     
-    # Query within the folder context
-    response = folder.query("What is our Q3 marketing strategy?")
+    # Retrieve matching passages within the folder
+    matches = folder.retrieve_chunks("What is our Q3 marketing strategy?")
     ```
   </Tab>
   <Tab title="Async">
     ```python
     # Get a folder
-    folder = db.get_folder("marketing_docs")
+    folder = await db.get_folder("marketing_docs")
     
     # Ingest a document into this folder
     doc = await folder.ingest_text("New marketing strategy for Q3", 
@@ -87,8 +87,8 @@ Once you have a folder object, all operations performed on it are scoped to that
     # Search documents only within this folder
     results = await folder.retrieve_chunks("marketing strategy")
     
-    # Query within the folder context
-    response = await folder.query("What is our Q3 marketing strategy?")
+    # Retrieve matching passages within the folder
+    matches = await folder.retrieve_chunks("What is our Q3 marketing strategy?")
     ```
   </Tab>
 </Tabs>
@@ -98,7 +98,7 @@ Once you have a folder object, all operations performed on it are scoped to that
 Folders can be nested arbitrarily. Use canonical paths (leading slash optional) to address them, and include descendant folders in retrieval/listing by setting `folder_depth`:
 
 ```python
-folder = db.create_folder(full_path="/projects/alpha/specs")
+folder = db.create_folder(name="specs", full_path="/projects/alpha/specs")
 
 # Query across /projects/alpha and all children
 chunks = db.retrieve_chunks(
@@ -112,7 +112,7 @@ Folder-scoped helpers inherit the path automatically, so `folder.retrieve_chunks
 
 ## Expanding Scope with Additional Folders
 
-Folder-scoped retrieval/list/query helpers accept `additional_folders` to include extra folders in the same request:
+Folder-scoped retrieval and listing helpers accept `additional_folders` to include extra folders in the same request:
 
 ```python
 folder = db.get_folder("/projects/alpha")
@@ -134,7 +134,6 @@ All the core document operations available on the main Morphik client are also a
 - `ingest_directory` - Ingest all files from a directory into this folder
 - `retrieve_chunks` - Retrieve chunks matching a query from this folder (supports [reverse image search](/python-sdk/retrieve_chunks#reverse-image-search))
 - `retrieve_docs` - Retrieve documents matching a query from this folder
-- `query` - Generate a completion using context from this folder (supports `llm_config` parameter for custom LLM configuration)
 - `list_documents` - List all documents in this folder
 - `batch_get_documents` - Get multiple documents by their IDs from this folder
 - `batch_get_chunks` - Get specific chunks by source from this folder
@@ -186,51 +185,6 @@ You can move previously ingested documents into a folder, remove them, or delete
   </Tab>
 </Tabs>
 
-## Using Custom LLM Configuration with Folders
-
-You can pass a custom LLM configuration when querying within a folder:
-
-<Tabs>
-  <Tab title="Sync">
-    ```python
-    from morphik import Morphik
-    
-    db = Morphik()
-    folder = db.get_folder("research")
-    
-    # Use a specific model for this query
-    response = folder.query(
-        "Summarize the latest findings",
-        llm_config={
-            "model": "claude-3-opus-20240229",
-            "temperature": 0.5
-        }
-    )
-    
-    print(response.completion)
-    ```
-  </Tab>
-  <Tab title="Async">
-    ```python
-    from morphik import AsyncMorphik
-    
-    async with AsyncMorphik() as db:
-        folder = db.get_folder("research")
-        
-        # Use a specific model for this query
-        response = await folder.query(
-            "Summarize the latest findings",
-            llm_config={
-                "model": "claude-3-opus-20240229",
-                "temperature": 0.5
-            }
-        )
-        
-        print(response.completion)
-    ```
-  </Tab>
-</Tabs>
-
 ## Example: Project Document Management
 
 A common use case for folders is separating different projects. Here's an example of how to organize project documentation:
@@ -257,10 +211,10 @@ A common use case for folders is separating different projects. Here's an exampl
                               metadata={"project": "Project B"})
     
     # Query is scoped to just Project A documents
-    project_a_response = project_a.query("What are the key milestones for this project?")
+    project_a_matches = project_a.retrieve_chunks("What are the key milestones for this project?")
     
     # Query is scoped to just Project B documents
-    project_b_response = project_b.query("What are the technical requirements?")
+    project_b_matches = project_b.retrieve_chunks("What are the technical requirements?")
     
     ```
   </Tab>
@@ -271,8 +225,8 @@ A common use case for folders is separating different projects. Here's an exampl
     
     async with AsyncMorphik() as db:
         # Create folders for different projects
-        project_a = db.create_folder("project_a")
-        project_b = db.create_folder("project_b")
+        project_a = await db.create_folder("project_a")
+        project_b = await db.create_folder("project_b")
         
         # Ingest project documentation into respective folders
         await project_a.ingest_directory(Path("/path/to/project_a_docs"), 
@@ -284,10 +238,10 @@ A common use case for folders is separating different projects. Here's an exampl
                                       metadata={"project": "Project B"})
         
         # Query is scoped to just Project A documents
-        project_a_response = await project_a.query("What are the key milestones for this project?")
+        project_a_matches = await project_a.retrieve_chunks("What are the key milestones for this project?")
         
         # Query is scoped to just Project B documents
-        project_b_response = await project_b.query("What are the technical requirements?")
+        project_b_matches = await project_b.retrieve_chunks("What are the technical requirements?")
         
     ```
   </Tab>
@@ -313,7 +267,7 @@ You can further scope operations within a folder to a specific user by using the
   <Tab title="Async">
     ```python
     # Get a folder
-    project_folder = db.get_folder("project_x")
+    project_folder = await db.get_folder("project_x")
     
     # Create a user scope within this folder
     user_in_project = project_folder.signin("user_123")

@@ -39,7 +39,7 @@ From the Morphik dashboard:
     # Ingest a file
     with open('document.pdf', 'rb') as f:
         doc = client.ingest_file(f)
-    print(f"Document ID: {doc.id}")
+    print(f"Document ID: {doc.external_id}")
     ```
   </Tab>
   <Tab title="TypeScript SDK">
@@ -68,54 +68,36 @@ From the Morphik dashboard:
   </Tab>
 </Tabs>
 
-## Query Your Documents
+## Retrieve matching passages
+
+Wait for ingestion to finish before searching. Keep the filters and user scope from the original request when migrating to SDK v2. Retrieval returns ranked passages, each with a document ID and score.
 
 <Tabs>
   <Tab title="Python SDK">
     ```python
-    from morphik import Morphik
-    
-    # Initialize with your URI
-    client = Morphik("YOUR_COPIED_URI")
-    
-    # Query with RAG
-    response = client.query(
-        "What are the key points in this document?",
-        k=5,
-        use_colpali=True
-    )
-    
-    print(response.answer)
+    doc.wait_for_completion()
+    matches = client.retrieve_chunks(query="What are the key points?", k=4)
+    for match in matches:
+        print(match.document_id, match.score)
     ```
   </Tab>
   <Tab title="TypeScript SDK">
     ```typescript
-    import Morphik from 'morphik';
-    
-    const client = new Morphik({
-      apiKey: 'YOUR_COPIED_TOKEN'
+    const matches = await client.retrieve.chunks.create({
+      query: 'What are the key points?',
+      k: 4,
     });
-    
-    // Query with RAG
-    const response = await client.query.generateCompletion({
-      query: 'What are the key points in this document?',
-      k: 5,
-      use_colpali: true
-    });
-    
-    console.log(response.completion);
+    for (const match of matches) console.log(match.document_id, match.score);
     ```
   </Tab>
   <Tab title="API (cURL)">
     ```bash
-    curl -X POST https://api.morphik.ai/query \
-      -H "Authorization: Bearer YOUR_COPIED_TOKEN" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "query": "What are the key points in this document?",
-        "k": 5,
-        "use_colpali": true
-      }'
+    curl https://api.morphik.ai/retrieve/chunks \
+      -H "Authorization: Bearer $MORPHIK_API_KEY" \
+      -H 'Content-Type: application/json' \
+      -d '{"query":"What are the key points?","k":4}'
     ```
   </Tab>
 </Tabs>
+
+For a generated answer, [pass the matches to your own model](/cookbooks/generating-completions-with-retrieved-chunks).

@@ -47,7 +47,7 @@ This interface is perfect for testing queries, debugging, and getting familiar w
 
 ### Using Morphik via Code
 
-For production use, you'll want to integrate Morphik using our SDKs or API:
+Use the SDKs or HTTP API from a server. Store your URI or API key in a server-side environment variable.
 
 <Tabs>
   <Tab title="Python SDK">
@@ -67,19 +67,17 @@ For production use, you'll want to integrate Morphik using our SDKs or API:
         pip install morphik
         ```
       </Step>
-      <Step title="Ingest and Query your first file">
+      <Step title="Ingest and search your first file">
       ```python
+      import os
       from morphik import Morphik
 
-      # Initialize the Morphik client
-      morphik = Morphik(uri="your-morphik-uri")
-      # Ingest a file
-      doc = morphik.ingest_file(file_path="super/complex/file.pdf")
-      doc.wait_for_completion()
-
-      # Query the file
-      response = morphik.query(query="What percentage of Morphik users are building something cool?")
-      print(response) # Responds with 100% :)
+      with Morphik(os.environ["MORPHIK_URI"]) as client:
+          doc = client.ingest_file("document.pdf")
+          doc.wait_for_completion()
+          matches = client.retrieve_chunks(query="What are the key points?", k=4)
+          for match in matches:
+              print(match.document_id, match.score)
       ```
       </Step>
     </Steps>
@@ -94,7 +92,7 @@ For production use, you'll want to integrate Morphik using our SDKs or API:
         yarn add morphik
         ```
       </Step>
-      <Step title="Ingest and Query your first file">
+      <Step title="Ingest and search your first file">
       ```typescript
       import Morphik from 'morphik';
       import * as fs from 'fs';
@@ -102,25 +100,32 @@ For production use, you'll want to integrate Morphik using our SDKs or API:
       // Initialize the Morphik client
       // Copy token from dashboard
       const morphik = new Morphik({
-        apiKey: 'your-morphik-token'
+        apiKey: process.env.MORPHIK_API_KEY
       });
 
       // Ingest a file
-      const file = fs.createReadStream('super/complex/file.pdf');
+      const file = fs.createReadStream('document.pdf');
       const doc = await morphik.ingest.ingestFile({ file });
       
-      // Wait for processing to complete
-      await new Promise(resolve => setTimeout(resolve, 5000));
-
-      // Query the file
-      const response = await morphik.query.generateCompletion({
-        query: 'What percentage of Morphik users are building something cool?'
+      if (!doc.external_id) throw new Error('Missing document ID');
+      const deadline = Date.now() + 120_000;
+      while (true) {
+        const { status } = await morphik.documents.getStatus(doc.external_id);
+        if (status === 'completed') break;
+        if (status === 'failed' || Date.now() >= deadline) {
+          throw new Error('Document processing failed or timed out');
+        }
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+      const matches = await morphik.retrieve.chunks.create({
+        query: 'What are the key points?',
+        k: 4,
       });
-      console.log(response.completion); // Responds with 100% :)
+      for (const match of matches) console.log(match.document_id, match.score);
       ```
       </Step>
     </Steps>
-    You can find our API reference with SDK examples [here](../api-reference/getting-started).
+    You can find our API reference with SDK examples [here](/api-reference/getting-started).
   </Tab>
   <Tab title="Rest API">
   <Steps>
@@ -135,11 +140,11 @@ For production use, you'll want to integrate Morphik using our SDKs or API:
       When making requests to the Morphik API, include your bearer token in the `Authorization` header:
       
       ```bash        
-        curl -X 'POST' 'https://api.morphik.ai/documents?skip=0&limit=10000' \
-        -H "Authorization: Bearer <your_bearer_token>"
+        curl https://api.morphik.ai/retrieve/chunks \
+        -H "Authorization: Bearer $MORPHIK_API_KEY" \
         -H 'accept: application/json' \
         -H 'Content-Type: application/json' \
-        -d '{}'
+        -d '{"query":"What is the policy?","k":4}'
       ```
       
       You can find our complete API reference [here](/api-reference/getting-started).

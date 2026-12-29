@@ -82,7 +82,7 @@ sequenceDiagram
 
 If you run in local embedding mode, the worker generates embeddings on the core instance instead of calling the external GPU.
 
-### Retrieval and chat
+### Retrieval
 
 ```mermaid
 sequenceDiagram
@@ -90,9 +90,9 @@ sequenceDiagram
     participant Core as Morphik Core
     participant DB as Postgres + pgvector
 
-    Browser->>Core: POST /query or /retrieve/chunks
+    Browser->>Core: POST /retrieve/chunks
     Core->>DB: Vector search scoped by app_id
-    Core-->>Browser: Results and citations
+    Core-->>Browser: Ranked chunks and source identifiers
 ```
 
 ## Agent mode (server-side)

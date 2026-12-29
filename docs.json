@@ -37,13 +37,23 @@
     ]
   },
   "api": {
-    "openapi": "https://app.stainless.com/api/spec/documented/morphik/openapi.documented.yml",
+    "openapi": "/api-reference/openapi.yaml",
     "playground": {
       "display": "interactive",
       "proxy": true
     }
   },
   "favicon": "/favicon.png",
+  "redirects": [
+    {
+      "source": "/python-sdk/query",
+      "destination": "/python-sdk/retrieve_chunks"
+    },
+    {
+      "source": "/api-reference/query-completion",
+      "destination": "/api-reference/retrieve-chunks"
+    }
+  ],
   "navigation": {
     "tabs": [
       {
@@ -119,7 +129,7 @@
       },
       {
         "tab": "API Reference",
-        "openapi": "https://app.stainless.com/api/spec/documented/morphik/openapi.documented.yml",
+        "openapi": "/api-reference/openapi.yaml",
         "groups": [
           {
             "group": "Getting Started",
@@ -156,7 +166,6 @@
               "python-sdk/retrieve_chunks",
               "python-sdk/retrieve_chunks_grouped",
               "python-sdk/retrieve_docs",
-              "python-sdk/query",
               "python-sdk/list_documents",
               "python-sdk/search_documents",
               "python-sdk/get_document",

@@ -1,9 +1,9 @@
 ---
 title: "Local Inference"
-description: "Run Morphik completely offline with local embedding and completion models"
+description: "Use local models for embeddings and answer generation"
 ---
 
-Morphik comes with built-in support for running **both embeddings and completions** locally, ensuring your data never leaves your machine. Choose between two powerful local inference engines:
+Core can create embeddings locally. To generate answers locally, pass retrieved chunks to a model running in your application. Check your model endpoints and telemetry settings before using sensitive data.
 
 - **Lemonade** - Windows-only, optimized for AMD GPUs and NPUs
 - **Ollama** - Cross-platform (Windows, macOS, Linux), supports various hardware
@@ -13,7 +13,6 @@ Both are pre-configured in Morphik and can be selected through the UI or configu
 ## Why Local Inference?
 
 Running models locally provides several key advantages:
-- **Complete Privacy**: Your data never leaves your machine
 - **No API Costs**: Eliminate ongoing API expenses
 - **Low Latency**: No network round-trips for inference
 - **Offline Capability**: Work without internet connectivity
@@ -33,7 +32,7 @@ Running models locally provides several key advantages:
     Lemonade SDK provides high-performance local inference on Windows, with optimizations for AMD hardware. It exposes an OpenAI-compatible API and is **already configured in Morphik**.
     
     <Note>
-      **Built-in Support**: Lemonade models are pre-configured in `morphik.toml` for both embeddings and completions. Simply install Lemonade Server and select the models in the UI.
+      Use Lemonade for local embeddings. Configure your application separately if it also uses Lemonade for answer generation.
     </Note>
     
     ### System Requirements
@@ -97,9 +96,6 @@ Running models locally provides several key advantages:
           api_base = "http://localhost:8020/api/v1"
         }
 
-        [completion]
-        model = "lemonade_qwen"
-
         [embedding]
         model = "lemonade_embedding"
         ```
@@ -154,7 +150,7 @@ Running models locally provides several key advantages:
     Ollama provides cross-platform local inference for both embeddings and completions. It's **already configured in Morphik** and supports various hardware accelerators.
     
     <Note>
-      **Built-in Support**: Ollama models are pre-configured in `morphik.toml` for both embeddings and completions. Simply install Ollama and select the models in the UI.
+      Use Ollama for local embeddings. Configure your application separately if it also uses Ollama for answer generation.
     </Note>
     
     ### System Requirements
@@ -223,9 +219,6 @@ Running models locally provides several key advantages:
         }
         
         # To use Ollama as default:
-        [completion]
-        model = "ollama_qwen_vision"
-        
         [embedding]
         model = "ollama_embedding"
         ```
@@ -343,4 +336,3 @@ Running models locally provides several key advantages:
     ```
   </Tab>
 </Tabs>
-

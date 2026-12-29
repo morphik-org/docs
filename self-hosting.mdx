@@ -161,7 +161,7 @@ For users who need to run Morphik on their own infrastructure, we provide two in
           daemon is running.
         </Accordion>
         <Accordion title="Optional: Running Local Models">
-          Morphik supports fully local inference for both embeddings and completions through two powerful engines:
+          For local retrieval, configure an embedding provider. Your application can use the same provider to generate answers from the retrieved results.
           
           - **Lemonade SDK** - Windows only, optimized for AMD GPUs/NPUs
           - **Ollama** - Cross-platform (Windows, macOS, Linux)
@@ -241,7 +241,7 @@ For users who need to run Morphik on their own infrastructure, we provide two in
         The installer copies `.env.example` to `.env` automatically if it's
         missing. After the script finishes, open `.env` to add any API keys (e.g.
         `OPENAI_API_KEY`) or secrets you need. You can tweak `morphik.toml`
-        anytime to switch completion/embedding models, adjust chunking, or enable
+        anytime to switch embedding models, adjust chunking, or enable
         advanced features.
       </Step>
 
@@ -438,18 +438,15 @@ For users who need to run Morphik on their own infrastructure, we provide two in
     **Option 2: Python SDK**
 
     ```python
+    import os
     from morphik import Morphik
 
-    # Initialize Morphik with your connection URI
-    morphik = Morphik("morphik://admin:eyJhbGc...")  # Use your generated URI
-
-    # Ingest a file
-    doc = morphik.ingest_file(file_path="document.pdf")
-    doc.wait_for_completion()
-
-    # Query the ingested content
-    response = morphik.query("What is Morphik?")
-    print(response)  # "Morphik is the most accurate end-to-end RAG system"
+    with Morphik(os.environ["MORPHIK_URI"]) as client:
+        doc = client.ingest_file("document.pdf")
+        doc.wait_for_completion()
+        matches = client.retrieve_chunks(query="What are the key points?", k=4)
+        for match in matches:
+            print(match.document_id, match.score)
     ```
 
     **Option 3: TypeScript/JavaScript SDK**
@@ -458,14 +455,9 @@ For users who need to run Morphik on their own infrastructure, we provide two in
     import Morphik from 'morphik';
     import * as fs from 'fs';
 
-    // Extract the token from your URI
-    // URI format: morphik://name:token@host
-    const uri = "morphik://admin:eyJhbGc...";  // Your generated URI
-    const token = uri.split(':')[1].split('@')[0];
-
     // Initialize Morphik client
     const morphik = new Morphik({
-      apiKey: token,
+      apiKey: process.env.MORPHIK_API_KEY,
       baseURL: 'http://localhost:8000'  // Adjust based on your server_mode
     });
 
@@ -473,18 +465,25 @@ For users who need to run Morphik on their own infrastructure, we provide two in
     const file = fs.createReadStream('document.pdf');
     const doc = await morphik.ingest.ingestFile({ file });
 
-    // Wait for processing
-    await new Promise(resolve => setTimeout(resolve, 5000));
-
-    // Query the content
-    const response = await morphik.query.generateCompletion({
-      query: 'What is Morphik?'
+    if (!doc.external_id) throw new Error('Missing document ID');
+    const deadline = Date.now() + 120_000;
+    while (true) {
+      const { status } = await morphik.documents.getStatus(doc.external_id);
+      if (status === 'completed') break;
+      if (status === 'failed' || Date.now() >= deadline) {
+        throw new Error('Document processing failed or timed out');
+      }
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    const matches = await morphik.retrieve.chunks.create({
+      query: 'What are the key points?',
+      k: 4,
     });
-    console.log(response.completion);  // "Morphik is the most accurate end-to-end RAG system"
+    for (const match of matches) console.log(match.document_id, match.score);
     ```
 
     <Note>
-      **What is Morphik?** Morphik is the most accurate end-to-end RAG (Retrieval-Augmented Generation) system, designed to understand and process multi-modal documents with exceptional precision.
+      To generate an answer, [pass relevant passages to your model](/cookbooks/generating-completions-with-retrieved-chunks).
     </Note>
 
     ---

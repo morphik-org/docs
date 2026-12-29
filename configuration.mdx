@@ -36,12 +36,9 @@ bedrock_claude = { model_name = "bedrock/anthropic.claude-v2" }
 # And 100+ more providers...
 ```
 
-Then reference these models throughout your configuration:
+Choose an embedding model for retrieval. Python Core uses separate model settings for features such as single-file analysis. Rust Core ignores the legacy `[completion]` section. For answers over indexed documents, pass retrieved chunks to your own model.
 
 ```toml
-[completion]
-model = "claude_3_opus"  # Use any registered model
-
 [embedding]
 model = "openai_embedding"  # Use any registered embedding model
 ```

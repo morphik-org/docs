@@ -63,7 +63,7 @@ db.ingest_file("report_with_images_and_charts.pdf", use_colpali=True)
 Here is an example query pathway:
 
 ```python
-db.query("At what time-step did we see the highest GDP growth rate?", use_colpali=True)
+matches = db.retrieve_chunks("At what time-step did we see the highest GDP growth rate?", use_colpali=True)
 ```
 
 So instead of having to implement the ColPali pipeline from scratch, you can use Morphik to do it for you in a single line of code!
@@ -100,12 +100,3 @@ The three output formats are:
 <Note>
 If you're experiencing context limit issues with image-based retrieval, it may be because images aren't being passed correctly to the model. See [Generating Completions with Retrieved Chunks](/cookbooks/generating-completions-with-retrieved-chunks) for examples of properly passing images (both base64 and URLs) to vision-capable models like GPT-4o.
 </Note>
-
-
-
-
-
-
-
-
-
