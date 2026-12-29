@@ -8,7 +8,7 @@ Core can create embeddings locally. To generate answers locally, pass retrieved 
 - **Lemonade** - Windows-only, optimized for AMD GPUs and NPUs
 - **Ollama** - Cross-platform (Windows, macOS, Linux), supports various hardware
 
-Both are pre-configured in Morphik and can be selected through the UI or configuration file.
+Select an embedding model in `morphik.toml`. Your application can use the retrieved chunks with its own language model.
 
 ## Why Local Inference?
 
@@ -57,44 +57,12 @@ Running models locally provides several key advantages:
         The API is OpenAI-compatible (e.g., `/api/v1/models`).
       </Step>
       
-      <Step title="Configure Morphik - Two Options">
-
-        ### Option 1: Using the UI (Recommended)
-
-        1. Open the Morphik UI and go to Settings → API Keys
-        2. Select "Lemonade" (🍋). No API key is required
-        3. Enter the host and port where Lemonade is running
-          <img src="/images/add_port_to_lemonade.png" 
-               alt="Lemonade provider settings with host and port"
-               style={{maxWidth: '640px', margin: '16px 0'}} />
-        4. Open Chat and use the model selector pill (top left) to pick a Lemonade model
-          <img src="/images/see_lemonade_models_in_chat.png" 
-               alt="Chat model selector showing Lemonade models"
-               style={{maxWidth: '640px', margin: '16px 0'}} />
-
-        <Warning>
-          Running inside Docker? Use `host.docker.internal` instead of `localhost` for the host field.
-        </Warning>
-
-        <Warning>
-          If you are not using a vision-capable model, turn off ColPali in chat settings (settings → ColPali) to avoid vision-dependent paths.
-        </Warning>
-
-        ### Option 2: Edit morphik.toml
-
-        You can also set Lemonade models directly in `morphik.toml` so they're used by default.
-        Ensure the `api_base` points to your Lemonade server:
+      <Step title="Configure embeddings">
+        In `morphik.toml`, update the existing entries under `[registered_models]` and `[embedding]`. Use the Lemonade address reachable from the Core server.
 
         ```toml
-        lemonade_qwen = {
-          model_name = "openai/Qwen2.5-VL-7B-Instruct-GGUF",
-          api_base = "http://localhost:8020/api/v1",
-          vision = true
-        }
-        lemonade_embedding = {
-          model_name = "openai/nomic-embed-text-v1-GGUF",
-          api_base = "http://localhost:8020/api/v1"
-        }
+        [registered_models]
+        lemonade_embedding = { model_name = "openai/nomic-embed-text-v1-GGUF", api_base = "http://localhost:8020/api/v1" }
 
         [embedding]
         model = "lemonade_embedding"
@@ -193,38 +161,18 @@ Running models locally provides several key advantages:
         ```
       </Step>
       
-      <Step title="Configure Morphik - Two Options">
-        
-        ### Option 1: Using the UI (Recommended)
-        
-        1. Open Morphik UI and navigate to Settings
-        2. Select Ollama models from the dropdown for:
-           - **Completion Model**: `ollama_qwen_vision` or `ollama_llama_vision`
-           - **Embedding Model**: `ollama_embedding` (nomic-embed-text)
-        
-        ### Option 2: Edit morphik.toml
-        
-        Morphik comes with pre-configured Ollama models:
-        
+      <Step title="Configure embeddings">
+        In `morphik.toml`, update the existing entries under `[registered_models]` and `[embedding]`. Use the Ollama address reachable from the Core server.
+
         ```toml
-        # Already configured in morphik.toml
-        ollama_qwen_vision = { 
-          model_name = "ollama_chat/qwen2.5vl:latest", 
-          api_base = "http://localhost:11434", 
-          vision = true 
-        }
-        ollama_embedding = { 
-          model_name = "ollama/nomic-embed-text", 
-          api_base = "http://localhost:11434" 
-        }
-        
-        # To use Ollama as default:
+        [registered_models]
+        ollama_embedding = { model_name = "ollama/nomic-embed-text", api_base = "http://localhost:11434" }
+
         [embedding]
         model = "ollama_embedding"
         ```
-        
         <Warning>
-          When running Morphik in Docker, change `localhost` to `ollama:11434` if using the Ollama profile, or `host.docker.internal:11434` if running Ollama separately.
+          When running Morphik in Docker, change `localhost:11434` to `ollama:11434` if using the Ollama profile, or `host.docker.internal:11434` if running Ollama separately.
         </Warning>
       </Step>
       
@@ -241,7 +189,7 @@ Running models locally provides several key advantages:
         ollama pull qwen2:1.5b          # Text-only, fast
         ```
         
-        Then select them in the UI chat interface!
+        Restart Core and its workers after changing the embedding configuration. Use Search to check retrieval.
       </Step>
     </Steps>
     
