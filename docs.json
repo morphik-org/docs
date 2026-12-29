@@ -214,13 +214,6 @@
             ]
           },
           {
-            "group": "Chat & Conversation Management",
-            "pages": [
-              "python-sdk/list_chat_conversations",
-              "python-sdk/get_chat_history"
-            ]
-          },
-          {
             "group": "Document Management",
             "pages": [
               "python-sdk/get_document_file",

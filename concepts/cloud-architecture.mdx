@@ -6,7 +6,7 @@ description: 'How Morphik Cloud UI and Morphik Core interact in production deplo
 Morphik Cloud is split into two services that communicate over HTTPS:
 
 - **Morphik Cloud UI**: The control plane that handles users, orgs, billing, and app provisioning.
-- **Morphik Core**: The data plane that stores documents and embeddings, runs ingestion, and serves retrieval and chat.
+- **Morphik Core**: The data plane that stores documents and embeddings, runs ingestion, and retrieves documents and chunks.
 
 This separation keeps your application management in the UI while all document data lives in the core API.
 
@@ -15,7 +15,7 @@ This separation keeps your application management in the UI while all document d
 | Component | Primary role | Typical hosting |
 | --- | --- | --- |
 | Cloud UI | Auth, orgs, billing, app metadata, dashboards | Vercel (or your web host) |
-| Morphik Core | Ingestion, storage, retrieval, search, chat | EC2 or Kubernetes |
+| Morphik Core | Ingestion, storage, retrieval, search | EC2 or Kubernetes |
 | Embedding GPU (optional) | Multimodal embeddings (ColPali API mode) | Lambda GPU, on-prem GPU |
 | Postgres + pgvector | Documents, embeddings, app isolation | Neon or any Postgres |
 | Object storage | Raw files and chunk payloads | S3 or local disk |
@@ -29,7 +29,7 @@ When you create an app, Morphik Core returns a Morphik URI:
 morphik://<app-name>:<jwt-token>@<host>
 ```
 
-The Cloud UI parses this URI, extracts the token, and uses it for API calls:
+The Cloud UI server uses the token from this URI to authenticate Core requests.
 
 ```
 Authorization: Bearer <jwt-token>
@@ -59,25 +59,28 @@ In a dedicated-cluster setup, the UI can call the cluster directly (instead of t
 
 ## Runtime flow (data plane)
 
-Once an app exists, the UI talks to Morphik Core directly from the browser. Core verifies the token and scopes all reads and writes by `app_id`.
+The browser sends requests to the Cloud UI server using the signed-in session. The server verifies access to the app and forwards the request to Core with the app token.
 
 ### Ingestion
 
 ```mermaid
 sequenceDiagram
     participant Browser
+    participant UI as Cloud UI server
     participant Core as Morphik Core
     participant Redis
     participant Worker
     participant GPU as Embedding API
     participant DB as Postgres + pgvector
 
-    Browser->>Core: POST /ingest/file (Bearer token)
+    Browser->>UI: Upload file
+    UI->>Core: POST /ingest/file
     Core->>DB: Create document record
     Core->>Redis: Enqueue ingestion job
     Worker->>GPU: Embed (ColPali API mode)
     Worker->>DB: Store embeddings + metadata
-    Core-->>Browser: Ingest accepted
+    Core-->>UI: Ingest accepted
+    UI-->>Browser: Ingest accepted
 ```
 
 If you run in local embedding mode, the worker generates embeddings on the core instance instead of calling the external GPU.
@@ -87,12 +90,15 @@ If you run in local embedding mode, the worker generates embeddings on the core 
 ```mermaid
 sequenceDiagram
     participant Browser
+    participant UI as Cloud UI server
     participant Core as Morphik Core
     participant DB as Postgres + pgvector
 
-    Browser->>Core: POST /retrieve/chunks
+    Browser->>UI: Search documents
+    UI->>Core: POST /retrieve/chunks
     Core->>DB: Vector search scoped by app_id
-    Core-->>Browser: Ranked chunks and source identifiers
+    Core-->>UI: Ranked chunks and source identifiers
+    UI-->>Browser: Search results
 ```
 
 ## Agent mode (server-side)
