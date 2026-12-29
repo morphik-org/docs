@@ -124,18 +124,16 @@ You should see the following output (or something similar):
  ✓ Ready in 1560ms
 ```
 
-If that's the case, you've done it! Navigate to [`http://localhost:3000`](http://localhost:3000), and you should be greeted with Morphik's UI! It should look something like this:
+Open [the local UI](http://localhost:3000) and choose **Documents**. Use **Upload** to add a file, then select a document to see its details.
 
-![Morphik UI screenshot](/images/ui-guide/document-view.png)
+![The Documents page with five sample files](/assets/app_interface.png)
 
-Clicking on a file should get you some of its information on the right. 
-
-## Using the UI - Features we ❤️
+## Working with documents
 
 Morphik has support for **automatic metadata extraction** at file ingestion time. You can define a `json schema`, and then Morphik will automatically extract the metadata from the file:
 
 ![Morphik UI metadata extraction](/images/ui-guide/metadata-extraction.png)
 
-**Chunk searching** - perfect for testing and iterating on retrieval strategies:
+Open **Search**, enter a question, and choose **Search** to see ranked passages and their source files. Adjust the minimum score or folder filter to narrow the results.
 
-![Morphik UI chunk searching](/images/ui-guide/searching-chunks.png)
+![Search results from two sample gardening documents](/images/ui-guide/searching-chunks.png)

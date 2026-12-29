@@ -52,6 +52,26 @@
     {
       "source": "/api-reference/query-completion",
       "destination": "/api-reference/retrieve-chunks"
+    },
+    {
+      "source": "/python-sdk/get_chat_history",
+      "destination": "/python-sdk/morphik"
+    },
+    {
+      "source": "/python-sdk/list_chat_conversations",
+      "destination": "/python-sdk/morphik"
+    },
+    {
+      "source": "/api-reference/get-chat-history",
+      "destination": "/api-reference/getting-started"
+    },
+    {
+      "source": "/api-reference/list-chat-conversations",
+      "destination": "/api-reference/getting-started"
+    },
+    {
+      "source": "/api-reference/update-chat-title",
+      "destination": "/api-reference/getting-started"
     }
   ],
   "navigation": {
