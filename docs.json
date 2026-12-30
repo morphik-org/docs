@@ -46,6 +46,14 @@
   "favicon": "/favicon.png",
   "redirects": [
     {
+      "source": "/python-sdk/query_document",
+      "destination": "/python-sdk/ingest_file"
+    },
+    {
+      "source": "/api-reference/ingestion/query-document",
+      "destination": "/api-reference/ingestion/ingest-file"
+    },
+    {
       "source": "/python-sdk/query",
       "destination": "/python-sdk/retrieve_chunks"
     },
@@ -176,8 +184,7 @@
               "python-sdk/ingest_text",
               "python-sdk/ingest_file",
               "python-sdk/ingest_files",
-              "python-sdk/ingest_directory",
-              "python-sdk/query_document"
+              "python-sdk/ingest_directory"
             ]
           },
                     {
